@@ -1,0 +1,17 @@
+{
+  "name": "随拍单 · 离线版",
+  "short_name": "随拍单",
+  "id": "/",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "theme_color": "#07594e",
+  "background_color": "#f3f6f5",
+  "icons": [
+    {
+      "src": "/icon.png",
+      "sizes": "432x432",
+      "type": "image/png"
+    }
+  ]
+}

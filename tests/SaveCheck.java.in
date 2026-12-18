@@ -1,0 +1,70 @@
+package cn.fieldlink.snap;
+import java.io.*;
+import java.nio.file.*;
+import java.util.*;
+import javax.imageio.ImageIO;
+import java.awt.image.BufferedImage;
+import static java.nio.charset.StandardCharsets.UTF_8;
+class SaveCheck {
+ static class Sync {
+  static String id(){return UUID.randomUUID().toString().replace("-","");}
+  static void schedule(Object c,boolean b){} static void now(Object c){}
+  /*SYNC_SAVE*/
+ }
+ static class PhotoFolder{static void export(Object m,File f,boolean replace){}}
+ static class Bitmap{
+  BufferedImage b;
+  Bitmap(BufferedImage i){b=i;}
+  static class CompressFormat{static int JPEG=1;}
+  static class Config{static int ARGB_8888=1;}
+  boolean compress(int f,int q,OutputStream s)throws IOException{return ImageIO.write(b,"jpg",s);}
+  void recycle(){b.flush();}
+  Bitmap copy(int c,boolean m){var r=new BufferedImage(b.getWidth(),b.getHeight(),BufferedImage.TYPE_INT_RGB);var g=r.createGraphics();g.drawImage(b,0,0,null);g.dispose();return new Bitmap(r);}
+ }
+ static class Canvas {Bitmap img;Canvas(Bitmap b){img=b;}}
+ static class Stamp {boolean enabled;String snapshot="test";void draw(Canvas c){}}
+ class Board {
+  Bitmap img; Stamp stamp=new Stamp();List<Integer> marks=List.of(1);
+  void paintMarks(Canvas c){var g=c.img.b.createGraphics();g.setColor(java.awt.Color.RED);g.fillRect(offset,200,40,40);g.dispose();}
+ }
+ int offset;Board board=new Board();File dir,editing;Object scroll;
+ void clearCapture(){}void render(){}void msg(String s){throw new AssertionError(s);}
+ Bitmap decode(File f,int size)throws IOException{return new Bitmap(ImageIO.read(f));}
+  /*MAIN_SAVE*/
+ public static void main(String[] args)throws Exception{new SaveCheck().run();}
+ void run()throws Exception{
+  dir=Files.createTempDirectory(Path.of("obj"),"save-test").toFile();
+  String id=Sync.id();editing=new File(dir,id+".jpg");
+  var base=dir.toPath().resolve(id+".base");var rev=dir.toPath().resolve(id+".rev");var ack=dir.toPath().resolve(id+".ok");
+  var stamp=dir.toPath().resolve(id+".stamp");Files.writeString(stamp,"华西工程");
+  byte[] input=Files.readAllBytes(Path.of("vmtest","roof-base.jpg"));Files.write(editing.toPath(),input);
+  String last="";
+  for(offset=200;offset<=400;offset+=200){
+   Files.createFile(ack);board.img=decode(editing,3200);savePhoto();
+   if(Files.exists(ack)||Files.readString(rev).equals(last)||!Files.readString(stamp).equals("华西工程")||!"华西工程".equals(Watermark.read(base.toFile()))||!"华西工程".equals(Watermark.read(editing)))throw new AssertionError();
+   last=Files.readString(rev);
+   if(dir.listFiles((d,n)->n.endsWith(".jpg")).length!=1)throw new AssertionError();
+   var out=ImageIO.read(editing);for(int x=200;x<=offset;x+=200)if((out.getRGB(x+10,210)&255)>40)throw new AssertionError();
+  }
+  Files.delete(stamp);
+  board.img=decode(editing,3200);board.stamp.enabled=true;
+  board.stamp.snapshot="巡检记录\n区域  屋面 A&B <1>\n事项  冷水机组复核\n2026-12-16 15:52\n尺寸 100%  ·  透明度 30%\n颜色 #007A37";
+  String expected="华西工程\n"+board.stamp.snapshot;
+  savePhoto();
+  if(!expected.equals(Watermark.read(editing))||!expected.equals(Watermark.read(base.toFile()))||
+     !expected.equals(Files.readString(stamp)))throw new AssertionError("stamp for re-annotated JPEG or base");
+  Files.delete(stamp);board.img=decode(editing,3200);board.stamp.enabled=false;savePhoto();
+  if(!expected.equals(Watermark.read(editing))||!expected.equals(Files.readString(stamp)))throw new AssertionError("lost on edit");
+  var before=ImageIO.read(new ByteArrayInputStream(input));var encoded=Watermark.embed(input,expected);
+  var after=ImageIO.read(new ByteArrayInputStream(encoded));
+  for(int y=0;y<before.getHeight();y++)for(int x=0;x<before.getWidth();x++)
+   if(before.getRGB(x,y)!=after.getRGB(x,y))throw new AssertionError("pixels");
+  if(Watermark.embed(input,"未开启")!=input)throw new AssertionError("disabled");
+  // New phone capture; copy just the JPEG to the Windows import fixture.
+  editing=null;board.img=new Bitmap(before);board.stamp.enabled=true;board.stamp.snapshot=expected;savePhoto();
+  var file=Arrays.stream(dir.listFiles()).filter(f->f.getName().endsWith(".jpg")&&!f.getName().equals(id+".jpg")).findFirst().orElseThrow();
+  if(!expected.equals(Watermark.read(file)))throw new AssertionError("new photo");
+  Files.copy(file.toPath(),Path.of("obj","embedded.jpg"),StandardCopyOption.REPLACE_EXISTING);
+  System.out.println("PASS Android savePhoto: embedded XMP, multiple edits without sidecar, layer, unmarked JPEG, exact pixels, new photo");
+ }
+}

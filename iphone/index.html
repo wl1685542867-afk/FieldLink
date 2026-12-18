@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="zh-CN" data-version="@VERSION@">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="随拍单">
+<meta name="theme-color" content="#07594e">
+<title>随拍单</title>
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="apple-touch-icon" href="/icon.png">
+<link rel="icon" href="/icon.png">
+<link rel="stylesheet" href="/app.css?v=@VERSION@">
+<script defer src="/crypto.js?v=@VERSION@"></script><script defer src="/app.js?v=@VERSION@"></script>
+</head>
+<body>
+<main id="main">
+<header><div class="head"><button id="back" aria-label="菜单"></button><h1 id="title">随拍单</h1><button id="right" aria-label="同步"></button></div>
+<div class="hang"><div id="context">现场记录</div><button id="offline">离线检查</button><div id="state" role="status">正在打开…</div></div>
+<svg class="hill" viewBox="0 0 255 90" aria-hidden="true">
+<circle cx="179" cy="26" r="16" fill="#f5ce86"/>
+<path d="M0 89 Q42 80 70 52 Q79 45 90 56 C120 71 140 15 157 33 S179 53 212 29 Q225 16 256 43 V90Z" fill="#b7e6d7" opacity=".28"/>
+<path d="M15 90 Q81 74 110 51 C130 38 136 74 177 58 Q227 24 256 56 V90Z" fill="#8ec5af" opacity=".34"/>
+<path d="M55 90 Q91 71 117 77 C166 91 194 50 224 56 L256 66 V90Z" fill="#092e30" opacity=".4"/>
+<path d="M107 29q7-5 11 0q5-8 13-5m-48 5q4-2 7 0q3-5 7-3" fill="none" stroke="#f0e5c4" stroke-linecap="round"/></svg>
+</header>
+<div id="content"></div>
+<footer id="actions"></footer>
+</main>
+<div id="shade" hidden></div>
+<aside id="drawer" hidden>
+<div class="identity"><img src="/icon.png" width="56" height="56" alt=""><strong>随拍单</strong><small id="version"></small></div>
+<button id="home">单据首页</button><button id="bin">回收站</button>
+<h3>设置</h3>
+<button id="pair">配对电脑</button>
+<label>自动同步<input type="checkbox" id="auto" role="switch"></label>
+<button id="sync">立即同步</button>
+<label>主题风格<select id="theme"><option value="jade">山青</option><option value="green">华西绿</option><option value="blue">图纸蓝</option><option value="ink">夜墨</option></select></label>
+<button id="update">检查更新</button><button id="help">使用说明</button>
+<p id="net"></p>
+</aside>
+<input type="file" accept="image/*" capture="environment" id="capture" hidden>
+<input type="file" accept="image/*" id="pick" hidden>
+<section id="editor" hidden>
+<nav><button id="cancelEdit">取消</button><button id="undo" aria-label="撤销">↶</button><button id="redo" aria-label="重做">↷</button><button id="save" class="accent">保存</button></nav>
+<div id="stage"><canvas id="canvas"></canvas></div>
+<div id="tools"><div id="brushes"></div><div class="line"><input type="color" id="color" value="#ef4035" aria-label="画笔颜色"><input type="range" id="size" min="1" max="14" value="4" aria-label="粗细"><button id="stamp">水印</button></div></div>
+</section>
+<section id="preview" hidden><nav><button id="closePreview">返回</button><span id="page"></span><button id="edit">添加标注</button></nav><div id="zoomer"><img id="zoomed" alt="大图"></div><nav><button id="prev">上一张</button><button id="saveAs">保存到文件</button><button id="next">下一张</button></nav></section>
+<dialog id="dialog"></dialog><div id="toast" role="status" hidden></div>
+</body></html>
