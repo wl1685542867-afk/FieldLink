@@ -117,7 +117,7 @@ partial class Desk {
    CaptureTest(this,"folders113");
    phase="folder menu";
    using(var m=BuildFolderMenu(parent)){
-    m.Opacity=0;m.Show(this,new Point(48,30));Application.DoEvents();
+    m.AutoClose=false;m.Opacity=0;m.Show(this,new Point(48,30));Application.DoEvents();
     using(var snap=new Bitmap(m.Width,m.Height)){m.DrawToBitmap(snap,m.ClientRectangle);snap.Save("vmtest\\menu113.png",System.Drawing.Imaging.ImageFormat.Png);}
     var box=(ToolStripTextBox)m.Items[0];box.Text="克隆";if(System.Linq.Enumerable.Count(System.Linq.Enumerable.OfType<ToolStripMenuItem>(m.Items),it=>it.Available)!=1)throw new Exception("search");
     m.Close();
@@ -285,8 +285,22 @@ partial class Desk {
   if(!awaitingPreview)throw new Exception("synchronous decode");
   CheckScrolling();
   for(int i=1;i<50;i++)SelectPhoto(many[i]);
-  WindowState=FormWindowState.Minimized;Application.DoEvents();
-  WindowState=FormWindowState.Normal;Application.DoEvents();
+  var panels=new Control[]{bar,nav,center,inspector};
+  var painted=new System.Collections.Generic.HashSet<Control>();
+  PaintEventHandler sawPaint=(sender,ev)=>painted.Add((Control)sender);
+  foreach(var p in panels)p.Paint+=sawPaint;
+  try{
+   for(int pass=0;pass<4;pass++){
+    WindowState=FormWindowState.Minimized;Application.DoEvents();
+    WindowState=pass%2==0?FormWindowState.Maximized:FormWindowState.Normal;
+    Application.DoEvents();
+    if(nav.Right>center.Left||center.Right>inspector.Left||inspector.Right!=ClientSize.Width-5||
+       grid.Height<=0||list.Height<=0)throw new Exception("panel bounds after restore");
+    painted.Clear();
+    OnActivated(EventArgs.Empty);
+    if(panels.Any(p=>!painted.Contains(p)))throw new Exception("panel not painted at activation");
+   }
+  }finally{foreach(var p in panels)p.Paint-=sawPaint;}
   SelectPhoto(entry);WaitPreview();
   if(current!=entry||hint.Text!=entry.title||!memo.Text.Contains("屋面 A&B <1>")||!grid.Visible||!inspector.Visible||!nav.Visible)throw new Exception("restore");
   Reload();
@@ -432,7 +446,7 @@ partial class Desk {
  }
  void TestCopyMenu(ContextMenuStrip menu,string path,string name,bool multi=false){
   using(menu){
-   menu.Opacity=0;menu.Show(this,new Point(22,40));Application.DoEvents();
+   menu.AutoClose=false;menu.Opacity=0;menu.Show(this,new Point(22,40));Application.DoEvents();
    using(var snap=new Bitmap(menu.Width,menu.Height)){
     menu.DrawToBitmap(snap,menu.ClientRectangle);
     snap.Save("vmtest\\"+name+".png",System.Drawing.Imaging.ImageFormat.Png);

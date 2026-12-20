@@ -72,7 +72,17 @@ partial class Desk {
    }
    // Discard late results for the inspector if the user has moved on.
    if(d.awaitingPreview&&!d.batchMode&&d.current!=null)d.ShowPreview(d.current);
-   Invalidate();
+   // Refill the two worker slots without waiting for another whole-window paint.
+   if(d.WindowState!=FormWindowState.Minimized&&Visible){
+    int first=Math.Max(0,ScrollOffset-8)/rh*cols;
+    int last=Math.Min(d.shown.Count,((ScrollOffset+Height)/rh+1)*cols);
+    for(int i=first;i<last;i++){
+     var f=d.shown[i];
+     if(CacheKey(f)==key){
+      var r=Tile(i);r.Offset(0,-ScrollOffset);Invalidate(r);
+     }else if(loading.Count<2)Request(f);
+    }
+   }
    if(d.viewer!=null&&!d.viewer.IsDisposed)d.viewer.Invalidate();
   }
   public Bitmap Thumbnail(Entry f){
@@ -103,15 +113,22 @@ partial class Desk {
   details.Text="图片信息\r\n\r\n文件格式      "+(Path.GetExtension(f.path).ToLowerInvariant()==".png"?"PNG":"JPEG")+"  ·  "+SizeText(data.bytes)+"\r\n图像尺寸      "+data.width+" × "+data.height+" px\r\n照片来源      "+(f.local?"本地导入":"手机同步")+"\r\n接收时间      "+f.time.ToString("yyyy-MM-dd HH:mm")+"\r\n评分      "+(Rating(f)==0?"点击设置":new string('★',Rating(f)))+"\r\n"+Path.GetFileName(f.path);
  }
 
- bool repaintQueued;
+ [System.Runtime.InteropServices.DllImport("user32.dll")]
+ static extern bool RedrawWindow(IntPtr hwnd,IntPtr rect,IntPtr region,uint flags);
+ bool presenting;
+ void PaintPanels(){
+  if(!IsHandleCreated||!Visible||IsDisposed||Disposing||WindowState==FormWindowState.Minimized)return;
+  // RDW_INVALIDATE | RDW_ERASE | RDW_ALLCHILDREN | RDW_UPDATENOW.
+  // Control.Update alone does not flush invalid child HWNDs.
+  if(!RedrawWindow(Handle,IntPtr.Zero,IntPtr.Zero,0x185))Refresh();
+ }
  void RepaintWindow(){
-  if(repaintQueued||!IsHandleCreated||IsDisposed||Disposing||WindowState==FormWindowState.Minimized)return;
-  repaintQueued=true;
-  BeginInvoke((Action)delegate{
-   repaintQueued=false;
-   if(IsDisposed||Disposing||WindowState==FormWindowState.Minimized)return;
-   PlacePanels();if(awaitingPreview&&current!=null&&!batchMode)ShowPreview(current);
-   Invalidate(true);Update();
-  });
+  if(presenting||!Visible||!IsHandleCreated||IsDisposed||Disposing||WindowState==FormWindowState.Minimized)return;
+  presenting=true;
+  try{
+   PlacePanels();
+   if(awaitingPreview&&current!=null&&!batchMode)ShowPreview(current);
+   PaintPanels();
+  }finally{presenting=false;}
  }
 }

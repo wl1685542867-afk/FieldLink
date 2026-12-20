@@ -10,7 +10,7 @@ using System.Threading.Tasks;
 using System.Windows.Forms;
 
 partial class Desk {
- const string DesktopVersion="1.22";
+ const string DesktopVersion="1.23";
  const string ReleaseRepo="wl1685542867-afk/FieldLink";
  const string Endpoint="https://github.com/"+ReleaseRepo+"/releases/";
  static readonly string[] PackageFiles={"FieldLink.apk","update.json","使用说明.txt","FieldLink.exe"};
@@ -34,6 +34,8 @@ partial class Desk {
   return info;
  }
  static byte[] DownloadAsset(string tag,string name,int limit){
+  // The standalone Framework compiler defaults to TLS 1.0 without an app.config.
+  ServicePointManager.SecurityProtocol=SecurityProtocolType.Tls12;
   var request=(HttpWebRequest)WebRequest.Create(Endpoint+(tag=="latest"?"latest/download/":"download/v"+tag+"/")+name);
   request.UserAgent="FieldLink/"+DesktopVersion;request.Timeout=30000;request.ReadWriteTimeout=30000;
   request.CachePolicy=new System.Net.Cache.RequestCachePolicy(System.Net.Cache.RequestCacheLevel.NoCacheNoStore);

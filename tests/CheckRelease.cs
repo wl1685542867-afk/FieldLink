@@ -27,6 +27,12 @@ class CheckRelease {
   Console.WriteLine("PASS public release.json, ZIP, APK via desktop updater");
  }
  static void Main(string[] args){
+  try{Run(args);}catch(Exception e){
+   Console.Error.WriteLine(e.GetBaseException().Message);
+   Environment.ExitCode=1;
+  }
+ }
+ static void Run(string[] args){
   desk=Assembly.LoadFile(Path.GetFullPath("stage/FieldLink.exe")).GetType("Desk");
   byte[] feed=File.ReadAllBytes("stage/release.json");
   var info=Call("VerifyFeed",(object)feed);

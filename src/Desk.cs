@@ -63,12 +63,15 @@ partial class Desk : Form {
   if(d.ContainsKey("withBase")){
    if(!File.Exists(stage)||File.ReadAllText(stage+".id")!=rev)throw new IOException();
    ReplaceFile(target+".base",File.ReadAllBytes(stage));
-   File.Delete(stage);File.Delete(stage+".id");
+   // Keep the staged base until the photo revision is committed, so retries work.
   }
   Save(Path.Combine(dir,"单据.txt"),Encoding.UTF8.GetBytes(title+"\r\n"+note));
   ReplaceFile(target+".stamp",Encoding.UTF8.GetBytes(stamp));
   ReplaceFile(target,bytes);
   ReplaceFile(version,Encoding.ASCII.GetBytes(rev));
+  if(d.ContainsKey("withBase")){
+   try{File.Delete(stage);File.Delete(stage+".id");}catch(IOException){}catch(UnauthorizedAccessException){}
+  }
   d["op"]=exists?"reload":"put";d["receivedPath"]=target;
  }
  static string ProcessRequest(Dictionary<string,string> d){
@@ -150,7 +153,7 @@ partial class Desk : Form {
  var listener=new TcpListener(ip,port);listener.Start();
  var udp=new UdpClient(new IPEndPoint(ip,port));
  Task.Run(()=>{while(true){try{IPEndPoint ep=null;var b=udp.Receive(ref ep);if(Encoding.ASCII.GetString(b)=="FIELDLINK1")udp.Send(b,b.Length,ep);}catch(SocketException){Thread.Sleep(200);}}});
- Task.Run(()=>{var slots=new SemaphoreSlim(4);while(true){slots.Wait();var c=listener.AcceptTcpClient();Task.Run(()=>{try{Serve(c);}catch(Exception){}finally{slots.Release();}});}});
+ Task.Run(()=>{var slots=new SemaphoreSlim(4);while(true){slots.Wait();var c=listener.AcceptTcpClient();Task.Run(()=>{try{Serve(c);}catch(Exception ex){if(test)Console.Error.WriteLine(ex.Message);}finally{slots.Release();}});}});
  }
 
  internal class Entry {
@@ -366,15 +369,10 @@ partial class Desk : Form {
   MaximizedBounds=Screen.FromControl(this).WorkingArea;
   WindowState=WindowState==FormWindowState.Maximized?FormWindowState.Normal:FormWindowState.Maximized;
  }
- protected override CreateParams CreateParams{
-  get{
-   var cp=base.CreateParams;
-   // Composite sibling panels together while a splitter is moving.
-   cp.ExStyle|=0x02000000;return cp;
-  }
- }
+ // Keep buffering local to each surface. Window-wide WS_EX_COMPOSITED can
+ // defer the entire frame while child controls and thumbnails are painting.
  void FinishSplit(){
-  resizeTimer.Stop();PlacePanels();Update();
+  resizeTimer.Stop();PlacePanels();PaintPanels();
   try{File.WriteAllLines(LayoutFile,new[]{prefL.ToString(),prefR.ToString()});}catch{status.Text="布局未保存";}
  }
  protected override void WndProc(ref Message m){
@@ -834,9 +832,15 @@ partial class Desk : Form {
    grid.DragDrop+=(o,e)=>{try{Import((string[])e.Data.GetData(DataFormats.FileDrop));}catch(Exception ex){MessageBox.Show(ex.Message);}};
   }catch(InvalidOperationException){}
   InitTimers();InitStampIndex();Shortcuts();Tools();InitLabels();InitBatch();grid.Controls.AddRange(new Control[]{emptyPick,emptyFolder});Resize+=(o,e)=>PlacePanels();PlacePanels();
-  Shown+=(o,e)=>RepaintWindow();Activated+=(o,e)=>RepaintWindow();ResizeEnd+=(o,e)=>RepaintWindow();
-  bool minimized=false;
-  SizeChanged+=(o,e)=>{bool was=minimized;minimized=WindowState==FormWindowState.Minimized;if(was&&!minimized)RepaintWindow();};
+  Shown+=(o,e)=>RepaintWindow();
+  Activated+=(o,e)=>RepaintWindow();
+  VisibleChanged+=(o,e)=>{if(Visible)RepaintWindow();};
+  ResizeEnd+=(o,e)=>RepaintWindow();
+  var previousState=WindowState;
+  SizeChanged+=(o,e)=>{
+   var was=previousState;previousState=WindowState;
+   if(was!=previousState&&previousState!=FormWindowState.Minimized)RepaintWindow();
+  };
   FormClosed+=(o,e)=>{if(photo.Image!=null)photo.Image.Dispose();};
  }
 

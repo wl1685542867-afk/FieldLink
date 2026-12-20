@@ -112,7 +112,10 @@ internal static class Watermark {
  internal static string Sidecar(string path){
   try{
    var file=new FileInfo(path+".stamp");
-   if(file.Exists&&file.Length<=262144)return File.ReadAllText(file.FullName);
+   if(file.Exists&&file.Length<=262144){
+    using(var stream=file.Open(FileMode.Open,FileAccess.Read,FileShare.ReadWrite|FileShare.Delete))
+    using(var reader=new StreamReader(stream))return reader.ReadToEnd();
+   }
   }catch(IOException){}catch(UnauthorizedAccessException){}
   return null;
  }
